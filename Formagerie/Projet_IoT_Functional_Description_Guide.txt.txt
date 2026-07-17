@@ -1,0 +1,129 @@
+===============================================================================
+         WORKSPACE 3: STANDALONE PHYSICAL BACKEND PIPELINE GUIDE (PROJET_IOT)
+===============================================================================
+
+-------------------------------------------------------------------------------
+3.1 ARCHITECTURAL FLOW OVERVIEW
+-------------------------------------------------------------------------------
+The "PROJET_IOT" system operates as a lightweight, event-driven industrial SCADA
+pipeline. Rather than using intensive polling, the system relies entirely on a
+Publish-Subscribe model over the MQTT protocol, paired with an autonomous
+backend engine that self-manages state persistence, localized storage, and 
+on-the-fly dashboard initialization.
+
+     +-----------------------+              +-----------------------+
+     |   ESP32 Edge Device   |              |  Web SCADA Dashboard  |
+     | (Reads DHT22 / LEDs)  |              |  (PHP / JS Interface) |
+     +-----------+-----------+              +-----------+-----------+
+                 | (Publish DHT)                        | (Publish Config)
+                 | (Subscribe LEDs)                     | (Read local API)
+                 v                                      v
+  ===========================================================================
+                           MQTT BROKER (Mosquitto)
+  ===========================================================================
+                 ^                                      ^
+                 | (Subscribe DHT/Config)               | (Publish Status)
+                 | (Publish Relays/LEDs)                |
+                 +-----------+--------------------------+
+                             |
+                             v
+               +-------------+-------------+
+               |   PYTHON ORCHESTRATION    |
+               |       (mqtt_client.py)    |
+               +-------------+-------------+
+                             |
+              +--------------+--------------+
+              |                             |
+              v                             v
+  +-----------+-----------+     +-----------+-----------+
+  |  HARDWARE GPIO ENGINE |     | DATA STORAGE MANAGER  |
+  |   (relay_manager.py)  |     |      (storage.py)     |
+  +-----------------------+     +-----------------------+
+
+-------------------------------------------------------------------------------
+3.2 INDIVIDUAL MODULE ROLES & DATA FLOWS
+-------------------------------------------------------------------------------
+
+1. THE MAIN ORCHESTRATOR (mqtt_client.py)
+   * The central pipeline supervisor. It initiates the core network thread,
+     establishes connection wrappers with the broker, and acts as the exclusive
+     router of incoming payloads.
+   * Upon connection, it handles network diagnostic tasks: it resolves the local
+     network IP address dynamically using a UDP socket handshake, spawns the 
+     background SCADA server web process automatically, and broadcasts its 
+     online status to the network.
+
+2. THE HARDWARE GPIO CONTROLLER (relay_manager.py)
+   * Abstracts physical hardware pins using the 'gpiozero' object layer. 
+     It isolates raw digital pin writes into semantic macro-functions 
+     (e.g., initialiser_system, controler_system, forcer_relais_manuel).
+   * It maps physical GPIO 14 to Ventilation Relay 1 and GPIO 15 to Ventilation
+     Relay 2, using active-low configuration parameters to prevent unexpected 
+     relay activation during boot-up sequences.
+
+3. THE LOCAL STORAGE MANAGER (storage.py)
+   * Manages local database operations using flat-file text logging. 
+     It implements a non-volatile, path-independent logging routine that 
+     ensures data integrity even if directories are missing.
+
+-------------------------------------------------------------------------------
+3.3 CORE OPERATIONAL MODES & AUTOMATION LOGIC
+-------------------------------------------------------------------------------
+The backend executes a cycle every time a new telemetry payload is received 
+on the DHT topic:
+
+A. AUTOMATIC MODE ("mode": "auto")
+   * The orchestrator passes raw environmental values directly to the 
+     relay manager.
+   * The relay manager compares the current temperature against the target 
+     threshold ("seuil_temp").
+   * IF Temp > Seuil: Actively triggers both ventilation relays (ON), sets the
+     system status variables to signify cooling is required, and requests the
+     edge LEDs to transition (Red: ON, Green: OFF).
+   * IF Temp <= Seuil: Deactivates ventilation lines (OFF) and switches edge 
+     status LEDs to safe operations (Red: OFF, Green: ON).
+
+B. MANUAL OVERRIDE MODE ("mode": "manuel")
+   * The orchestrator bypasses internal automation logic thresholds entirely.
+   * It scans the saved configuration object for explicit operator choices 
+     ("relais_1" and "relais_2").
+   * The system immediately forces the physical pins to follow the operator's 
+     exact override commands ("on" or "off") while simultaneously shifting the
+     edge visual indicators to match whether active work is happening.
+
+-------------------------------------------------------------------------------
+3.4 ADVANCED SYSTEM STABILITY & PRODUCTION FEATURES
+-------------------------------------------------------------------------------
+
+✔ Self-Healing Directory Allocation:
+  The storage subsystem does not fail if system data folders are deleted. 
+  Using 'os.makedirs(..., exist_ok=True)', the script automatically runs path
+  checks at runtime, regenerating folders and compiling infrastructure tables 
+  seamlessly without stopping the thread.
+
+✔ Sliding-Window Text Log Truncation:
+  To protect small storage drives (like SD cards on a Raspberry Pi), the logging 
+  algorithm uses a strict 10-line FIFO (First-In, First-Out) sliding window. 
+  When a new reading comes in, it strips out blank characters, positions the new
+  timestamped row at the absolute top (Index 0), crops everything past Index 10, 
+  and flushes the changes back to the disk.
+
+✔ Network Cross-Platform Adaptability:
+  The background web initialization routine detects the runtime host machine automatically.
+  If running on a Windows testing host, it dynamically resolves the exact absolute path 
+  to the XAMPP PHP runtime executable ('C:\xampp\php\php.exe'). If it fails to find that path, 
+  it seamlessly defaults to standard global environment bindings ('php') meant for Linux/Pi deployment.
+
+✔ Distributed Subprocess Background Spawning:
+  The PHP SCADA server is spun off into a completely separate background subprocess via 
+  'subprocess.Popen' using standard input/output decoupling ('stdout/stderr=DEVNULL'). 
+  This allows the web server dashboard to run on Port 8000 simultaneously without interrupting, 
+  blocking, or delaying the main MQTT telemetry loop.
+
+✔ Retained State Engines:
+  All critical state changes—including relays, LEDs, and systemic status states—are published
+  with the MQTT 'retain=True' flag active. This forces the public broker to preserve the last known
+  valid state configuration in its cache memory. If a dashboard interface, terminal viewer, or edge 
+  microcontroller reboots mid-operation, it doesn't need to wait for a new cycle; it instantly grabs
+  the current system state straight from the broker.
+===============================================================================

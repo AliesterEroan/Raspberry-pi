@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MES Live Supervision Center</title>
+    <style>
+        /* CHARTE INDUSTRIELLE ACCENT INFRA-ROUGE / NOIR ABSOLU */
+        :root {
+            --bg-color: #060913;
+            --panel-bg: #000000;       /* Noir absolu pour se fondre avec les assets images */
+            --border-color: #1b2644;
+            --text-main: #d1d5db;
+            --text-muted: #56688a;
+            --mes-cyan: #ff3333;       /* Rouge industriel */
+            --status-on: #ff3333;      
+            --status-off: #56688a;
+        }
+
+        [data-theme="light"] {
+            --bg-color: #f0f4f8;
+            --panel-bg: #ffffff;
+            --border-color: #cbd5e1;
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --mes-cyan: #0284c7;       /* Bleu technique en mode clair */
+            --status-on: #10b981;
+            --status-off: #ef4444;
+        }
+
+        body {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 30px;
+            display: flex;
+            flex-direction: column;
+            min-height: 100vh;
+            box-sizing: border-box;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-color);
+            padding-bottom: 15px;
+            margin-bottom: 30px;
+        }
+
+        h1 {
+            color: var(--mes-cyan);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            font-size: 1.5rem;
+            margin: 0;
+        }
+
+        .controls-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-action, .config-bar select {
+            background: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            padding: 8px 16px;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .config-bar select { background-color: var(--panel-bg); padding: 7px 12px; }
+
+        .btn-action:hover {
+            border-color: var(--mes-cyan);
+            color: var(--mes-cyan);
+            box-shadow: 0 0 10px rgba(255, 51, 51, 0.1);
+        }
+
+        .grid-layout {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 25px;
+            flex-grow: 0; /* Empêche l'étirement vertical disproportionné */
+        }
+
+        @media (max-width: 900px) {
+            .grid-layout { grid-template-columns: 1fr; }
+        }
+
+        /* BOÎTES EN TAILLE MOYENNE (MEDIUM SIZE) PROPRE ET ÉQUILIBRÉE */
+        .engine-card {
+            background-color: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            padding: 25px;            /* Volume intérieur medium confortable */
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            cursor: pointer;
+            position: relative;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            max-width: 380px;         /* Largeur medium idéale pour une grille à 3 colonnes */
+            width: 100%;
+            margin: 0 auto;
+            box-sizing: border-box;
+        }
+
+        .engine-card:hover {
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.05);
+        }
+
+        .engine-title {
+            font-size: 1.1rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .engine-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            margin-bottom: 20px;
+        }
+
+        .motor-display {
+            width: 65px;
+            height: 65px;
+            object-fit: contain;
+            margin: 15px 0;
+            transition: transform 0.2s;
+        }
+
+        .engine-status {
+            font-size: 0.85rem;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            padding: 6px 16px;
+            border-radius: 2px;
+            border: 1px solid transparent;
+            margin-top: 15px;
+        }
+
+        .status-running {
+            color: var(--status-on);
+            border-color: var(--status-on);
+            background-color: rgba(255, 51, 51, 0.03);
+        }
+
+        .status-stopped {
+            color: var(--text-muted);
+            border-color: var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <div>
+            <h1 id="txt-title">MES Live Supervision Center</h1>
+            <div style="color: var(--text-muted); font-size: 0.8rem; text-transform: uppercase; margin-top: 4px;" id="txt-subtitle">Vue Synoptique Synchrone // Actionneurs Industriels</div>
+        </div>
+        <div class="controls-right">
+            <button class="btn-action" onclick="window.location.href='index.html'" id="btn-dashboard">Dashboard →</button>
+            <div class="config-bar">
+                <button class="btn-action" onclick="toggleTheme()">🌓</button>
+                <select id="lang-select" onchange="changeLanguage(this.value)">
+                    <option value="fr">FR</option>
+                    <option value="en">EN</option>
+                    <option value="ar">AR</option>
+                </select>
+            </div>
+            <button class="btn-action" onclick="window.location.href='logout.php'" id="btn-logout">LOGOUT</button>
+        </div>
+    </div>
+
+    <div class="grid-layout">
+        <div class="engine-card" id="engine-1" onclick="toggleEngine(1)">
+            <div>
+                <div class="engine-title" id="txt-m1-title">Moteur 01</div>
+                <div class="engine-subtitle">GPIO 14 // Convoyeur Principal</div>
+            </div>
+            <img id="img-1" src="images/motorOFF.png" alt="Motor 1" class="motor-display">
+            <div id="lbl-1" class="engine-status status-stopped">STOPPED</div>
+        </div>
+
+        <div class="engine-card" id="engine-2" onclick="toggleEngine(2)">
+            <div>
+                <div class="engine-title" id="txt-m2-title">Moteur 02</div>
+                <div class="engine-subtitle">GPIO 15 // Extraction Ventilation</div>
+            </div>
+            <img id="img-2" src="images/motorOFF.png" alt="Motor 2" class="motor-display">
+            <div id="lbl-2" class="engine-status status-stopped">STOPPED</div>
+        </div>
+
+        <div class="engine-card" id="engine-3" onclick="toggleEngine(3)">
+            <div>
+                <div class="engine-title" id="txt-m3-title">Moteur 03</div>
+                <div class="engine-subtitle">GPIO 18 // Pompe de Charge</div>
+            </div>
+            <img id="img-3" src="images/motorOFF.png" alt="Motor 3" class="motor-display">
+            <div id="lbl-3" class="engine-status status-stopped">STOPPED</div>
+        </div>
+    </div>
+
+    <script>
+        const mesLang = {
+            fr: {
+                title: "MES SCADA // CENTRE DE VUE SYNOPTIQUE",
+                subtitle: "Vue Synoptique Synchrone // Actionneurs Industriels",
+                btnDash: "Dashboard →",
+                btnLogout: "DÉCONNEXION",
+                m1: "Moteur 01",
+                m2: "Moteur 02",
+                m3: "Moteur 03",
+                run: "EN SÉQUENCE (ON)",
+                stop: "ARRÊT CRITIQUE (OFF)"
+            },
+            en: {
+                title: "MES Live Supervision Center",
+                subtitle: "Synchronous Mimic Panel View // Industrial Actuators",
+                btnDash: "Dashboard →",
+                btnLogout: "LOGOUT",
+                m1: "Motor 01",
+                m2: "Motor 02",
+                m3: "Motor 03",
+                run: "RUNNING (ON)",
+                stop: "STOPPED (OFF)"
+            },
+            ar: {
+                title: "لوحة رقابة نظام التصنيع MES",
+                subtitle: "عرض تخطيطي متزامن // المشغلات الميكانيكية",
+                btnDash: "لوحة القياس →",
+                btnLogout: "تسجيل الخروج",
+                m1: "المحرك 01",
+                m2: "المحرك 02",
+                m3: "المحرك 03",
+                run: "في وضع التشغيل",
+                stop: "إيقاف التشغيل"
+            }
+        };
+
+        let currentLang = localStorage.getItem("lang") || "fr";
+        let currentTheme = localStorage.getItem("theme") || "dark";
+        let currentStates = { "1": "off", "2": "off", "3": "off" };
+
+        function applyTheme(theme) {
+            if (theme === "light") {
+                document.documentElement.setAttribute("data-theme", "light");
+            } else {
+                document.documentElement.removeAttribute("data-theme");
+            }
+            localStorage.setItem("theme", theme);
+            refreshAllCardsUI();
+        }
+
+        function toggleTheme() {
+            currentTheme = (currentTheme === "dark") ? "light" : "dark";
+            applyTheme(currentTheme);
+        }
+
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem("lang", lang);
+
+            if (lang === 'ar') {
+                document.documentElement.setAttribute("dir", "rtl");
+            } else {
+                document.documentElement.setAttribute("dir", "ltr");
+            }
+
+            const t = mesLang[lang];
+            document.getElementById("txt-title").innerText = t.title;
+            document.getElementById("txt-subtitle").innerText = t.subtitle;
+            document.getElementById("btn-dashboard").innerText = t.btnDash;
+            document.getElementById("btn-logout").innerText = t.btnLogout;
+            document.getElementById("txt-m1-title").innerText = t.m1;
+            document.getElementById("txt-m2-title").innerText = t.m2;
+            document.getElementById("txt-m3-title").innerText = t.m3;
+            document.getElementById("lang-select").value = lang;
+
+            refreshAllCardsUI();
+        }
+
+        function checkStatus() {
+            fetch('relay_api.php?action=status')
+                .then(res => res.json())
+                .then(data => {
+                    for (let id in data) {
+                        if (currentStates[id] !== data[id]) {
+                            currentStates[id] = data[id];
+                            updateCardUI(id, data[id]);
+                        }
+                    }
+                }).catch(err => console.error(err));
+        }
+
+        function refreshAllCardsUI() {
+            for (let id in currentStates) {
+                updateCardUI(id, currentStates[id]);
+            }
+        }
+
+        function updateCardUI(id, state) {
+            const img = document.getElementById(`img-${id}`);
+            const lbl = document.getElementById(`lbl-${id}`);
+            const card = document.getElementById(`engine-${id}`);
+
+            if (!img || !lbl || !card) return;
+
+            const t = mesLang[currentLang];
+            const isLight = document.documentElement.getAttribute("data-theme") === "light";
+
+            if (state === 'on') {
+                // EXCLUSIVEMENT PNG OU GIF SUIVANT L'ÉTAT ET LE THÈME
+                img.src = isLight ? "images/motorON.gif" : "images/motorON-dark.gif";
+                lbl.innerText = t.run;
+                lbl.className = "engine-status status-running";
+                card.style.borderColor = "var(--status-on)";
+            } else {
+                img.src = isLight ? "images/motorOFF.png" : "images/motorOFF-dark.png";
+                lbl.innerText = t.stop;
+                lbl.className = "engine-status status-stopped";
+                card.style.borderColor = "var(--border-color)";
+            }
+        }
+
+        function toggleEngine(id) {
+            let stringId = String(id);
+            let nextState = (currentStates[stringId] === 'off' || currentStates[stringId] === '') ? 'on' : 'off';
+            
+            currentStates[stringId] = nextState;
+            updateCardUI(stringId, nextState);
+
+            fetch(`relay_api.php?relay=${stringId}&state=${nextState}`).catch(err => console.error(err));
+        }
+
+        // Initialisation globale
+        applyTheme(currentTheme);
+        changeLanguage(currentLang);
+        setInterval(checkStatus, 1000);
+        checkStatus();
+    </script>
+</body>
+</html>

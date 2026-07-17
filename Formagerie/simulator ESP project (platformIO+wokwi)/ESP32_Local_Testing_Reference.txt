@@ -1,0 +1,56 @@
+===============================================================================
+               🛠️ VS CODE SIMULATION ENVIRONMENT CHEAT SHEET
+===============================================================================
+
+-------------------------------------------------------------------------------
+1. REQUIRED VS CODE EXTENSION SUITE
+-------------------------------------------------------------------------------
+* PlatformIO IDE (Extension ID: platformio.platformio-ide)
+  - Purpose: Manages libraries, compiles standard C++ scripts, and outputs 
+    executable firmware targets.
+* Wokwi Simulator (Extension ID: wokwi.wokwi-vscode)
+  - Purpose: Simulates physical hardware, microcontrollers, and electronic mesh
+    layouts directly inside VS Code using an authenticated user license.
+
+-------------------------------------------------------------------------------
+2. CORE CONFIGURATION FILES & SETUPS
+-------------------------------------------------------------------------------
+* platformio.ini (Dependency Allocator)
+  - Pinpoints the framework ("arduino") and downloads the external C++ 
+    libraries needed for networking ("PubSubClient") and telemetry ("DHT").
+* wokwi.toml (Firmware Linker)
+  - Connects Wokwi to the compiled PlatformIO target binaries:
+    firmware = ".pio/build/esp32doit-devkit-v1/firmware.bin"
+    elf = ".pio/build/esp32doit-devkit-v1/firmware.elf"
+* diagram.json (Virtual Breadboard Wiring Mesh)
+  - Maps components to the ESP32 board ("board-esp32-devkit-c-v4"):
+    - DHT22 (Signal line) ---------> ESP32 Pin 4  (Green wire)
+    - Green LED (Safe Status) ------> ESP32 Pin 14 (Green wire)
+    - Red LED (Alert Status) -------> ESP32 Pin 12 (Green wire)
+
+-------------------------------------------------------------------------------
+3. HOW WE BUILT A SUCCESSFUL LOCAL TESTING ENVIRONMENT
+-------------------------------------------------------------------------------
+1. Standardized C++ Strict Compilation:
+   - PlatformIO treats scripts as pure standard C++ files, requiring the 
+     explicit statement "#include <Arduino.h>" in "main.cpp" to expose underlying 
+     Arduino parameters like "setup()", "loop()", and "digitalWrite()".
+
+2. Local Hardware Mocking ($env:GPIOZERO_PIN_FACTORY="mock"):
+   - The Raspberry Pi GPIO "gpiozero" library crashes natively on Windows. 
+   - Setting the environment variable to "mock" inside the VS Code PowerShell 
+     terminal forces Python to run virtual mock pins. This permits full local 
+     validation of automation/relay loops on Windows without physical hardware.
+
+3. Background Subprocess Dashboard Spawning:
+   - The central Python orchestrator automatically discovers runtime folders 
+     via "os.path" and launches the local PHP SCADA interface in a separate 
+     background subprocess ("subprocess.Popen"). This prevents the web system 
+     assets from blocking live MQTT message processing threads.
+
+4. State Synchronization over Virtual Wi-Fi:
+   - Wokwi bridges the ESP32's "WiFi.begin()" function into a virtual gateway 
+     network ("Wokwi-GUEST"). This establishes live internet connections to 
+     the broker ("test.mosquitto.org"), enabling synchronized interactions 
+     between simulated hardware and local Python backend processes.
+===============================================================================

@@ -1,0 +1,33 @@
+===============================================================================
+  🧀  ESP32 EDGE DEVICE FUNCTIONAL FLOW
+===============================================================================
+
+-------------------------------------------------------------------------------
+📌  1. CORE INTERACTION LOGIC (HOW IT WORKS)
+-------------------------------------------------------------------------------
+
+⏱️  EVERY 10 SECONDS[cite: 165, 184]:
+    │
+    ├── 🌡️ Reads room parameters directly from the physical DHT22 sensor[cite: 185].
+    └── 🌐 Packs it into a clean JSON string[cite: 187]:
+         └─> {"temperature": XX.XX, "humidity": YY.YY}
+    └── 🚀 Publishes data to topic: `iot/formagerie/esp32/dht22`[cite: 163, 188].
+
+📥  ON INCOMING MESSAGES (Instant Trigger / Subscribed Callback)[cite: 167, 181]:
+    │
+    ├── 📥 Listens for commands on topics: `.../led_R` and `.../led_G`[cite: 163, 164, 176].
+    │
+    ├── 🔴 If message on `.../led_R` is "on" -> Turns Physical Red LED ON[cite: 170].
+    │                                          (Cooling Alert Mode)
+    │
+    └── 🟢 If message on `.../led_G` is "on" -> Turns Physical Green LED ON[cite: 172].
+                                               (System Safe Mode)
+
+-------------------------------------------------------------------------------
+🚀  2. INITIALIZATION STATE
+-------------------------------------------------------------------------------
+🔌 On boot-up, the system self-initializes securely[cite: 178, 179, 180]:
+   ├── Red LED   ---> Forced LOW (OFF) [cite: 179]
+   └── Green LED ---> Forced HIGH (ON) [cite: 179]
+   └─💬 System sets a safe initial checkpoint until the first Python command cycle.
+===============================================================================

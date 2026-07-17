@@ -1,0 +1,153 @@
+===============================================================================
+               WORKSPACE 1: ESP32 SIMULATION (MQTT WEATHER LOGGER ESP32)
+===============================================================================
+📁 MQTT WEATHER LOGGER ESP32/
+├── 📁 .pio/                  (Auto-generated during compilation)
+├── 📁 src/
+│   └── main.cpp              (ESP32 Firmware Source Code)
+├── diagram.json              (Wokwi Virtual Hardware Wiring Config)
+├── platformio.ini            (PlatformIO Project Configuration)
+└── wokwi.toml                (Wokwi Extension Firmware Link Config)
+
+-------------------------------------------------------------------------------
+1.1 PLATFORMIO CONFIGURATION (platformio.ini)
+-------------------------------------------------------------------------------
+[env:esp32doit-devkit-v1]
+platform = espressif32
+board = esp32doit-devkit-v1
+framework = arduino
+monitor_speed = 115200
+lib_deps = 
+    knolleary/PubSubClient@^2.8
+    adafruit/DHT sensor library@^1.4.7
+    adafruit/Adafruit Unified Sensor@^1.1.15
+
+-------------------------------------------------------------------------------
+1.2 WOKWI CONFIGURATION (wokwi.toml)
+-------------------------------------------------------------------------------
+[wokwi]
+version = 1
+firmware = ".pio/build/esp32doit-devkit-v1/firmware.bin"
+elf = ".pio/build/esp32doit-devkit-v1/firmware.elf"
+
+-------------------------------------------------------------------------------
+1.3 WOKWI HARDWARE WIRING (diagram.json)
+-------------------------------------------------------------------------------
+{
+  "version": 1,
+  "author": "Uri Shaked",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": -37.58, "left": -96.37, "attrs": {} },
+    { "type": "wokwi-dht22", "id": "dht1", "top": -32.2, "left": 40.16, "attrs": {} },
+    {
+      "type": "wokwi-led",
+      "id": "led1",
+      "top": -13.2,
+      "left": -178.6,
+      "attrs": { "color": "green" }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led2",
+      "top": 121.2,
+      "left": -207.4,
+      "attrs": { "color": "red" }
+    }
+  ],
+  "connections": [
+    [ "esp:TX", "$serialMonitor:RX", "", [] ],
+    [ "esp:RX", "$serialMonitor:TX", "", [] ],
+    [ "dht1:VCC", "esp:3V3", "red", [ "v109.3", "h-170.36", "v-200.78" ] ],
+    [ "dht1:GND", "esp:GND.1", "black", [ "v99.7", "h-189.56", "v-66.38" ] ],
+    [ "dht1:SDA", "esp:4", "green", [ "v0" ] ],
+    [ "esp:14", "led1:A", "green", [ "h0" ] ],
+    [ "led1:C", "esp:GND.1", "green", [ "v0" ] ],
+    [ "led2:A", "esp:12", "green", [ "v0", "h38.4", "v-57.6" ] ],
+    [ "led2:C", "esp:GND.1", "green", [ "v28.8", "h58", "v-76.8" ] ]
+  ],
+  "dependencies": {},
+  "libs": [
+    "PubSubClient",
+    "DHT sensor library"
+  ]
+}
+
+-------------------------------------------------------------------------------
+1.4 TERMINAL COMMANDS (Run inside 'MQTT WEATHER LOGGER ESP32' folder)
+-------------------------------------------------------------------------------
+# Compile firmware and check for errors
+platformio run
+
+# Clear built binaries and dependency cache if compilation jams
+platformio run --target clean
+
+# Fix VS Code auto-complete red squiggly lines
+platformio project init --ide vscode
+
+# Command Palette Action (Ctrl+Shift+P) -> Select: Wokwi: Start Simulator
+
+===============================================================================
+               WORKSPACE 2: BACKEND PIPELINE (PROJET_IOT)
+===============================================================================
+📁 PROJET_IoT/
+├── 📁 data/
+│   ├── config.json           (System modes & thresholds database)
+│   └── history.txt           (Rolling 10-line thermal logs logfile)
+├── 📁 python/
+│   ├── mqtt_client.py        (Main orchestration daemon)
+│   ├── relay_manager.py      (GPIO / Mock logic engine)
+│   └── storage.py            (History text compiler engine)
+└── 📁 web/
+    ├── api.php
+    ├── app.js
+    ├── index.php             (SCADA Frontend Dashboard Landing Page)
+    └── style.css
+
+-------------------------------------------------------------------------------
+2.1 LOCAL WINDOWS TESTING & MOCKING COMMANDS (Run inside 'PROJET_IOT' folder)
+-------------------------------------------------------------------------------
+# Step 1: Open a terminal in the PROJET_IOT root folder
+# Step 2: Set the environment factory to run without physical Pi relays
+
+# If using PowerShell (PS) terminal:
+$env:GPIOZERO_PIN_FACTORY="mock"
+
+# If using standard Command Prompt (cmd) terminal:
+set GPIOZERO_PIN_FACTORY=mock
+
+# Step 3: Launch your MQTT script from the project root directory
+python python/mqtt_client.py
+
+-------------------------------------------------------------------------------
+2.2 PHYSICAL RASPBERRY PI OS DEPLOYMENT COMMANDS
+-------------------------------------------------------------------------------
+# Step 1: Connect to your Pi and navigate to the project root directory
+cd ~/Projet_IoT
+
+# Step 2: Make sure all required Python system wrappers are ready
+sudo apt update
+sudo apt install python3-pip python3-gpiozero python3-paho-mqtt php-cli -y
+
+# Step 3: Run the orchestration script using its explicit directory path
+python3 python/mqtt_client.py
+
+# Step 4: Manually launch the web telemetry page server if needed
+cd web
+php -S 0.0.0.0:8000
+
+-------------------------------------------------------------------------------
+2.3 BACKEND FILE INSPECTION & NETWORK TOOLS (On Raspberry Pi)
+-------------------------------------------------------------------------------
+# Check if the PHP SCADA server is active on port 8000
+sudo ss -tulpn | grep :8000
+
+# Ping the public Mosquitto Broker to test the network latency
+ping test.mosquitto.org
+
+# Output the internal IP address of the Pi
+hostname -I
+
+# Stream the runtime data logs directly onto the console shell
+cat data/config.json
+cat data/history.txt

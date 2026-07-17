@@ -1,0 +1,74 @@
+===============================================================================
+  🛠️  LOCAL DEVELOPMENT SETUP SPECIFICATION (Projet_IoT)
+===============================================================================
+
+-------------------------------------------------------------------------------
+📌  1. CORE DATA & DIRECTORY STRUCTURE
+-------------------------------------------------------------------------------
+The project backend is self-contained within the following layout[cite: 58]:
+
+📂 Projet_IoT/
+├── 📁 data/                  -> System modes & thresholds database [cite: 6, 58]
+│   ├── 📄 config.json       -> Holds automation profiles & user choices [cite: 6, 44, 58]
+│   └── 📄 history.txt       -> Rolling 10-line thermal logfile [cite: 6, 48, 58]
+├── 📁 python/                -> Processing & orchestration core [cite: 6, 58]
+│   ├── 🐍 mqtt_client.py    -> Main network daemon & background process launcher [cite: 6, 31, 32, 58]
+│   ├── 🐍 relay_manager.py  -> GPIO active-low hardware logic mapper [cite: 6, 34, 36, 58]
+│   └── 🐍 storage.py        -> Dynamic file manager & FIFO truncation engine [cite: 6, 37, 48, 58]
+└── 📁 web/                   -> SCADA user interface pipeline [cite: 6, 58]
+    ├── 🐘 api.php            -> Receives and formats local database queries [cite: 6, 18, 58]
+    ├── 📜 app.js             -> Asynchronous UI script updating states [cite: 6, 14, 58]
+    ├── 🐘 index.php          -> Primary SCADA dashboard landing view [cite: 6, 58]
+    └── 🎨 style.css          -> Visual theme styling definitions [cite: 6, 58]
+
+-------------------------------------------------------------------------------
+🚀  2. KEY ENGINEERING MECHANICS & OVERVIEWS
+-------------------------------------------------------------------------------
+
+💡 ACTION A: Local Hardware Pin Mocking
+   │
+   ├── 📝 What It Does: Runs [$env:GPIOZERO_PIN_FACTORY="mock"] in the terminal[cite: 7].
+   └── 💬 Why: The Raspberry Pi "gpiozero" library cannot run natively on Windows 
+               because physical hardware pins do not exist[cite: 34]. This mock 
+               variable bypasses the crash, allowing logic loop validation on PC[cite: 34].
+
+💡 ACTION B: Background Web Process Spawning
+   │
+   ├── 📝 What It Does: Spawns the local PHP SCADA server via [subprocess.Popen][cite: 53].
+   └── 💬 Why: Runs the dashboard on Port 8000 as an isolated, independent background 
+               thread[cite: 53, 54]. This ensures web telemetry traffic never blocks 
+               or pauses the real-time MQTT data collection thread[cite: 54].
+
+💡 ACTION C: Self-Healing Folder and Log Truncation
+   │
+   ├── 📝 What It Does: Integrates path discovery and a strict 10-line FIFO window[cite: 46, 48].
+   └── 💬 Why: Ensures the program boots normally without crashing if directories are 
+               deleted[cite: 38, 46]. The 10-line window keeps log sizes fixed to preserve 
+               storage space on small embedded drives[cite: 48].
+
+💡 ACTION D: Cached State Preservations
+   │
+   ├── 📝 What It Does: Publishes all configuration and relay changes with [retain=True][cite: 55].
+   └── 💬 Why: Forces the MQTT broker to cache the most recent valid packet[cite: 56]. 
+               If any script, viewer, or microcontroller reboots mid-operation, it 
+               resynchronizes instantly without waiting for a new telemetry cycle[cite: 57].
+💡 ACTION E: Standalone Linux & Raspberry Pi 5 Native Deployment
+   │
+   ├── 📝 What It Does: Runs natively via terminal interpreters without needing VS Code or any IDE GUI wrappers.
+   └── 💬 Why: Bypasses Windows paths dynamically[cite: 41, 42]. The Python engine invokes native system 
+               hardware libraries (`gpiozero`) to interface directly with physical copper GPIO 14 and 15 pins[cite: 26, 54], 
+               while launching the web UI in the background via the global Linux `php` environment[cite: 42, 44].
+
+-------------------------------------------------------------------------------
+🚀  3. PRODUCTION TERMINAL COMMANDS (STANDALONE PI SUBMISSION)
+-------------------------------------------------------------------------------
+To execute the backend suite independently of any desktop editing tools on Raspberry Pi OS:
+
+1. Package Configuration Installation:
+   $ sudo apt update
+   $ sudo apt install php-cli python3-gpiozero python3-paho-mqtt -y
+
+2. Execute Production Runtime Thread:
+   $ cd ~/Projet_IoT
+   $ python3 python/mqtt_client.py
+===============================================================================

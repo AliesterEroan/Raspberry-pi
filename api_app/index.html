@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MES Energy & Control Dashboard</title>
+    
+    <script>
+        if (sessionStorage.getItem("user_logged") !== "true") {
+            window.location.href = "login.php";
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        /* CHARTE COULEUR MODE SOMBRE (DARK MODE) - ACCENTS INFRA-ROUGE */
+        :root {
+            --bg-color: #060913;
+            --card-bg: #000000;       /* Noir absolu pour matcher avec tes assets .gif */
+            --text-main: #d1d5db;
+            --text-muted: #56688a;
+            --text-white: #ffffff;
+            --accent-color: #ff3333;  /* Thème industriel rouge */
+            --accent-neon: #ff3333;   
+            --accent-alert: #ff3333;
+            --border-glow: #1b2644;
+            --card-border-active: var(--accent-color);
+        }
+
+        /* CHARTE COULEUR MODE CLAIR (LIGHT MODE) - BLEU TECHNIQUE */
+        [data-theme="light"] {
+            --bg-color: #f0f4f8;
+            --card-bg: #ffffff;       /* Blanc pur */
+            --text-main: #334155;
+            --text-muted: #64748b;
+            --text-white: #0f172a;
+            --accent-color: #0284c7;  /* Bleu industriel technique */
+            --accent-neon: #0ea5e9;
+            --accent-alert: #ef4444;
+            --border-glow: #cbd5e1;
+            --card-border-active: var(--accent-color);
+        }
+
+        body {
+            font-family: 'Consolas', 'Courier New', monospace;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        html[dir="rtl"] body { font-family: 'Segoe UI', Tahoma, sans-serif; }
+
+        .header-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--border-glow);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+        }
+
+        h1 {
+            color: var(--accent-color);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-size: 1.6rem;
+            margin: 0;
+            text-shadow: 0 0 10px rgba(255, 51, 51, 0.1);
+            transition: color 0.3s;
+        }
+
+        .controls-right {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .btn-action, .config-bar select {
+            background: transparent;
+            border: 1px solid var(--border-glow);
+            color: var(--text-main);
+            padding: 8px 16px;
+            font-family: monospace;
+            font-weight: bold;
+            cursor: pointer;
+            text-transform: uppercase;
+            border-radius: 4px;
+            transition: all 0.3s;
+        }
+        .config-bar select { background-color: var(--card-bg); padding: 7px 12px; }
+
+        .btn-action:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+            box-shadow: 0 0 10px rgba(255, 51, 51, 0.1);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard-grid { grid-template-columns: 1fr; }
+        }
+
+        .panel-column { display: flex; flex-direction: column; gap: 20px; }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-glow);
+            border-radius: 4px;
+            padding: 20px;
+            position: relative;
+            transition: background-color 0.3s, border-color 0.3s;
+        }
+
+        .card.active-view {
+            border-color: var(--card-border-active);
+            box-shadow: 0 0 15px rgba(255, 51, 51, 0.05);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            border-bottom: 1px dashed var(--border-glow);
+            padding-bottom: 8px;
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .grid-metrics {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .metric-box {
+            background-color: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-glow);
+            padding: 12px;
+            border-radius: 4px;
+        }
+        [data-theme="light"] .metric-box { background-color: rgba(0, 0, 0, 0.02); }
+
+        .metric-label { font-size: 0.7rem; color: var(--text-muted); text-transform: uppercase; margin-bottom: 5px; }
+        .metric-value { font-size: 1.4rem; font-weight: bold; color: var(--text-white); }
+        .metric-unit { font-size: 0.8rem; color: var(--accent-color); margin-left: 3px; }
+        html[dir="rtl"] .metric-unit { margin-right: 3px; margin-left: 0; }
+
+        .btn-view-select {
+            background: transparent;
+            border: 1px solid var(--border-glow);
+            color: var(--text-muted);
+            padding: 4px 8px;
+            font-size: 0.7rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 3px;
+        }
+        .card.active-view .btn-view-select {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        /* BARRE DE FILTRE GRAPHIQUE GLOBALE / MOTEURS */
+        .graph-filter-bar {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+        .graph-filter-btn {
+            background: transparent;
+            border: 1px solid var(--border-glow);
+            color: var(--text-muted);
+            padding: 5px 10px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            cursor: pointer;
+            border-radius: 3px;
+            font-family: monospace;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+        .graph-filter-btn.active, .graph-filter-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .chart-container { position: relative; height: 320px; width: 100%; }
+
+        .power-btn-img {
+            width: 42px;
+            height: 42px;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        .power-btn-img:hover { transform: scale(1.05); }
+
+        .status-bar {
+            border: 1px solid var(--border-glow);
+            background-color: var(--card-bg);
+            padding: 10px 15px;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="header-container">
+        <h1 id="main-title">MES SCADA // ENERGY SUPERVISION</h1>
+        <div class="controls-right">
+            <button class="btn-action" onclick="window.location.href='mes.html'" id="btn-mes-nav">MES CONTROL</button>
+            <div class="config-bar">
+                <button class="btn-action" onclick="toggleTheme()">🌓</button>
+                <select id="lang-select" onchange="changeLanguage(this.value)">
+                    <option value="fr">FR</option>
+                    <option value="en">EN</option>
+                    <option value="ar">AR</option>
+                </select>
+            </div>
+            <button class="btn-action" onclick="window.location.href='logout.php'" id="btn-logout">LOGOUT</button>
+        </div>
+    </div>
+
+    <div class="dashboard-grid">
+        <div class="panel-column">
+            <div class="card active-view" id="card-global" onclick="switchView('global')">
+                <div class="card-header">
+                    <span class="card-title" id="title-global">GLOBAL MAIN FEED</span>
+                    <button class="btn-view-select" id="lbl-status-global">MONITORING</button>
+                </div>
+                <div class="grid-metrics">
+                    <div class="metric-box">
+                        <div class="metric-label" id="lbl-v1">VOLTAGE</div>
+                        <div class="metric-value"><span id="val-v">0.0</span><span class="metric-unit">V</span></div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label" id="lbl-a1">CURRENT</div>
+                        <div class="metric-value"><span id="val-a">0.00</span><span class="metric-unit">A</span></div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label" id="lbl-w1">ACTIVE POWER</div>
+                        <div class="metric-value"><span id="val-w">0.0</span><span class="metric-unit">W</span></div>
+                    </div>
+                    <div class="metric-box">
+                        <div class="metric-label" id="lbl-cos1">POWER FACTOR</div>
+                        <div class="metric-value"><span id="val-cos">0.00</span><span class="metric-unit">cosφ</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <span class="card-title" id="title-quick-ctrl">FAST ACTUATOR SHUTDOWN</span>
+                    <span class="metric-unit" id="lbl-safety">SAFETY VIA RPI5</span>
+                </div>
+                <div style="display: flex; justify-content: space-around; padding: 10px 0;">
+                    <div>
+                        <div class="metric-label" style="text-align:center; margin-bottom: 8px;">M1</div>
+                        <img id="pwr-1" src="images/power-button-dark.gif" alt="Power M1" class="power-btn-img" onclick="toggleActuator(1)">
+                    </div>
+                    <div>
+                        <div class="metric-label" style="text-align:center; margin-bottom: 8px;">M2</div>
+                        <img id="pwr-2" src="images/power-button-dark.gif" alt="Power M2" class="power-btn-img" onclick="toggleActuator(2)">
+                    </div>
+                    <div>
+                        <div class="metric-label" style="text-align:center; margin-bottom: 8px;">M3</div>
+                        <img id="pwr-3" src="images/power-button-dark.gif" alt="Power M3" class="power-btn-img" onclick="toggleActuator(3)">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card" style="display: flex; flex-direction: column; justify-content: space-between;">
+            <div class="card-header">
+                <span class="card-title" id="title-graph">ANALYTICS REAL-TIME LOAD PROFILE</span>
+                <span id="active-view-badge" style="font-size: 0.75rem; color: var(--accent-color); font-weight: bold; text-transform: uppercase;">VIEW: GLOBAL</span>
+            </div>
+            
+            <div class="graph-filter-bar">
+                <button id="flt-global" class="graph-filter-btn active" onclick="switchView('global')">Global</button>
+                <button id="flt-1" class="graph-filter-btn" onclick="switchView('1')">Motor 1</button>
+                <button id="flt-2" class="graph-filter-btn" onclick="switchView('2')">Motor 2</button>
+                <button id="flt-3" class="graph-filter-btn" onclick="switchView('3')">Motor 3</button>
+            </div>
+
+            <div class="chart-container">
+                <canvas id="telemetryChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="status-bar" id="status-bar">
+        <span style="color: var(--accent-color);">[ SYSTEM STATE ]</span> <span id="status-text">INITIALIZING TELEMETRY LINK...</span>
+    </div>
+
+    <script>
+        // DICTIONNAIRES DE TRADUCTION INDEX
+        const dashboardLang = {
+            fr: {
+                mainTitle: "MES SCADA // SUPERVISION ÉNERGÉTIQUE",
+                btnMes: "CONTRÔLE MES",
+                btnLogout: "DÉCONNEXION",
+                globalTitle: "ALIMENTATION GÉNÉRALE",
+                quickCtrl: "ARRÊT RAPIDE ACTIONNEURS",
+                graphTitle: "ANALYSE DE LA CHARGE EN TEMPS RÉEL",
+                voltage: "TENSION",
+                current: "INTENSITÉ",
+                power: "PUISSANCE ACTIVE",
+                pf: "FACTEUR PUISSANCE",
+                monitoring: "EN COURS",
+                safety: "SÉCURITÉ RPI5",
+                viewLabel: "VUE: ",
+                initText: "INITIALISATION DE LA LIAISON TÉLÉMÉTRIQUE..."
+            },
+            en: {
+                mainTitle: "MES SCADA // ENERGY SUPERVISION",
+                btnMes: "MES CONTROL",
+                btnLogout: "LOGOUT",
+                globalTitle: "GLOBAL MAIN FEED",
+                quickCtrl: "FAST ACTUATOR SHUTDOWN",
+                graphTitle: "ANALYTICS REAL-TIME LOAD PROFILE",
+                voltage: "VOLTAGE",
+                current: "CURRENT",
+                power: "ACTIVE POWER",
+                pf: "POWER FACTOR",
+                monitoring: "MONITORING",
+                safety: "SAFETY VIA RPI5",
+                viewLabel: "VIEW: ",
+                initText: "INITIALIZING TELEMETRY LINK..."
+            },
+            ar: {
+                mainTitle: "نظام التحكم مس // مراقبة الطاقة",
+                btnMes: "لوحة التحكم MES",
+                btnLogout: "تسجيل الخروج",
+                globalTitle: "التغذية الرئيسية العامة",
+                quickCtrl: "الإيقاف السريع للمشغلات",
+                graphTitle: "تحليل استهلاك الطاقة الفوري",
+                voltage: "الجهد الكهربائي",
+                current: "شدة التيار",
+                power: "الطاقة الفعالة",
+                pf: "معامل القدرة",
+                monitoring: "مراقبة",
+                safety: "حماية RPI5",
+                viewLabel: "العرض: ",
+                initText: "جاري الاتصال بنظام القياس..."
+            }
+        };
+
+        let currentLang = localStorage.getItem("lang") || "fr";
+        let currentView = 'global'; 
+        let currentActuatorStates = { "1": "off", "2": "off", "3": "off" };
+        let energyChart;
+
+        // Configuration initiale du graphique Chart.js
+        const ctx = document.getElementById('telemetryChart').getContext('2d');
+        energyChart = new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: [],
+                datasets: [{
+                    label: 'Puissance (W)',
+                    data: [],
+                    borderWidth: 2,
+                    borderColor: '#ff3333',
+                    backgroundColor: 'rgba(255, 51, 51, 0.05)',
+                    tension: 0.2,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { color: '#1b2644' }, ticks: { color: '#56688a', font: { family: 'monospace' } } },
+                    y: { grid: { color: '#1b2644' }, ticks: { color: '#56688a', font: { family: 'monospace' } } }
+                },
+                plugins: {
+                    legend: { display: false }
+                }
+            }
+        });
+
+        // Gestion du Thème et des GIFs correspondants
+        if (localStorage.getItem("theme") === "light") {
+            document.documentElement.setAttribute("data-theme", "light");
+        }
+
+        function toggleTheme() {
+            const currentTheme = document.documentElement.getAttribute("data-theme");
+            const nextTheme = (currentTheme === "light") ? "dark" : "light";
+            
+            if (nextTheme === "light") {
+                document.documentElement.setAttribute("data-theme", "light");
+                localStorage.setItem("theme", "light");
+            } else {
+                document.documentElement.removeAttribute("data-theme");
+                localStorage.setItem("theme", "dark");
+            }
+            applyThemeColorsToChart();
+            updateActuatorButtonsUI();
+        }
+
+        function applyThemeColorsToChart() {
+            const isLight = document.documentElement.getAttribute("data-theme") === "light";
+            const gridColor = isLight ? '#cbd5e1' : '#1b2644';
+            const accentColor = isLight ? '#0284c7' : '#ff3333';
+            const bgColor = isLight ? 'rgba(2, 132, 199, 0.05)' : 'rgba(255, 51, 51, 0.05)';
+
+            energyChart.options.scales.x.grid.color = gridColor;
+            energyChart.options.scales.y.grid.color = gridColor;
+            energyChart.data.datasets[0].borderColor = accentColor;
+            energyChart.data.datasets[0].backgroundColor = bgColor;
+            energyChart.update();
+        }
+
+        // Traduction dynamique
+        function changeLanguage(lang) {
+            currentLang = lang;
+            localStorage.setItem("lang", lang);
+            
+            if (lang === 'ar') {
+                document.documentElement.setAttribute("dir", "rtl");
+            } else {
+                document.documentElement.setAttribute("dir", "ltr");
+            }
+
+            const t = dashboardLang[lang];
+            document.getElementById("main-title").innerText = t.mainTitle;
+            document.getElementById("btn-mes-nav").innerText = t.btnMes;
+            document.getElementById("btn-logout").innerText = t.btnLogout;
+            document.getElementById("title-global").innerText = t.globalTitle;
+            document.getElementById("title-quick-ctrl").innerText = t.quickCtrl;
+            document.getElementById("title-graph").innerText = t.graphTitle;
+            document.getElementById("lbl-v1").innerText = t.voltage;
+            document.getElementById("lbl-a1").innerText = t.current;
+            document.getElementById("lbl-w1").innerText = t.power;
+            document.getElementById("lbl-cos1").innerText = t.pf;
+            document.getElementById("lbl-status-global").innerText = t.monitoring;
+            document.getElementById("lbl-safety").innerText = t.safety;
+            document.getElementById("lang-select").value = lang;
+
+            updateActiveViewBadge();
+        }
+
+        function updateActiveViewBadge() {
+            const t = dashboardLang[currentLang];
+            document.getElementById("active-view-badge").innerText = t.viewLabel + currentView.toUpperCase();
+        }
+
+        function switchView(view) {
+            currentView = view;
+            
+            // Mise à jour de l'état actif des boutons de filtrage graphique
+            document.querySelectorAll('.graph-filter-btn').forEach(btn => btn.classList.remove('active'));
+            const targetedBtn = document.getElementById(`flt-${view}`);
+            if (targetedBtn) targetedBtn.classList.add('active');
+
+            updateActiveViewBadge();
+            updateUI();
+        }
+
+        // Interface des Boutons Pwr (liaison avec .gif requis)
+        function updateActuatorButtonsUI() {
+            const isLight = document.documentElement.getAttribute("data-theme") === "light";
+            const extension = ".gif";
+
+            for (let i = 1; i <= 3; i++) {
+                const btn = document.getElementById(`pwr-${i}`);
+                if (btn) {
+                    if (currentActuatorStates[String(i)] === 'on') {
+                        btn.src = isLight ? `images/power-button${extension}` : `images/power-button-dark${extension}`;
+                        btn.style.opacity = "1";
+                    } else {
+                        btn.src = isLight ? `images/power-button${extension}` : `images/power-button-dark${extension}`;
+                        btn.style.opacity = "0.3"; // Opacité réduite si éteint
+                    }
+                }
+            }
+        }
+
+        function toggleActuator(id) {
+            let stringId = String(id);
+            let nextState = (currentActuatorStates[stringId] === 'off') ? 'on' : 'off';
+            
+            fetch(`relay_api.php?relay=${stringId}&state=${nextState}`)
+                .then(res => res.json())
+                .then(data => {
+                    currentActuatorStates = data;
+                    updateActuatorButtonsUI();
+                })
+                .catch(err => console.error("Erreur commande directe index:", err));
+        }
+
+        // Actualisation automatique des métriques et graphiques
+        function updateUI() {
+            fetch('telemetry_api.php')
+                .then(res => res.json())
+                .then(energyData => {
+                    
+                    const statusBar = document.getElementById('status-bar');
+                    const statusText = document.getElementById('status-text');
+                    
+                    if (!energyData.system_error) {
+                        statusBar.style.borderColor = 'var(--border-glow)';
+                        statusText.innerText = "SYSTEM ACTIVE // TELEMETRY O.K.";
+                    } else {
+                        statusBar.style.borderColor = 'var(--accent-alert)';
+                        statusText.innerText = energyData.system_error;
+                    }
+
+                    let source = energyData.global;
+                    if (!source) return;
+
+                    document.getElementById('val-v').innerText = source.tension.toFixed(1);
+                    document.getElementById('val-a').innerText = source.intensity.toFixed(2);
+                    document.getElementById('val-w').innerText = source.puissance.toFixed(1);
+                    document.getElementById('val-cos').innerText = source.cosPi.toFixed(2);
+
+                    if (energyData.history && Array.isArray(energyData.history)) {
+                        energyChart.data.labels = energyData.history.map(point => point.time);
+                        energyChart.data.datasets[0].data = energyData.history.map(point => point[currentView]);
+                        energyChart.update();
+                    }
+                })
+                .catch(err => console.error("Erreur liaison télémétrie:", err));
+
+            // Récupère l'état des moteurs séparément pour synchroniser l'opacité des boutons
+            fetch('relay_api.php?action=status')
+                .then(res => res.json())
+                .then(data => {
+                    currentActuatorStates = data;
+                    updateActuatorButtonsUI();
+                });
+        }
+
+        // Démarrage
+        applyThemeColorsToChart();
+        changeLanguage(currentLang);
+        setInterval(updateUI, 1000);
+        updateUI();
+    </script>
+</body>
+</html>

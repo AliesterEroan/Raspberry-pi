@@ -1,0 +1,8 @@
+{
+    "mode": "auto",
+    "seuil_temp": 40,
+    "relais_1": "off",
+    "relais_2": "off",
+    "led_R": "off",
+    "led_G": "on"
+}

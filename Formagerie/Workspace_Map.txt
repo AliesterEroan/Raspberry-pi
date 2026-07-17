@@ -1,0 +1,44 @@
+===============================================================================
+  📂  FORMAGERIE WORKSPACE NAVIGATION MAP
+===============================================================================
+
+This map reflects the exact folder paths and layout found in your 3 project 
+directory screenshots. Use it to quickly navigate your desktop workspace.
+
+-------------------------------------------------------------------------------
+📍 LEVEL 1: MAIN PROJECT ROOT (Desktop > Formagerie)
+-------------------------------------------------------------------------------
+This is the main container folder on your PC. It splits your work 
+into simulation backups, production files, and text documentation guidelines:
+
+📁 Formagerie/
+├── 📁 simulator ESP project (platformIO+wokwi)/ ──> Backup simulator playground
+├── 📁 working code Projet Formagerie(Arduino+RaspberryPI)/ ──> REAL PRODUCTION FILES
+├── 📄 ESP32_RaspberryPi_IoT_Ecosystem_Guide.txt  ──> Master system blueprint
+└── 📄 Projet_IoT_Functional_Description_Guide.txt ──> Technical overview reference
+
+-------------------------------------------------------------------------------
+📍 LEVEL 2A: SIMULATION SUBFOLDER
+-------------------------------------------------------------------------------
+Inside [📁 simulator ESP project (platformIO+wokwi)], you keep your local virtual 
+testing workspace:
+
+📂 simulator ESP project (platformIO+wokwi)/
+├── 📁 MQTT Weather Logger ESP32/ ──> VS Code PlatformIO source files
+├── 📄 ESP32_Local_Testing_Reference ──> Simulation notes and reference file
+└── 🖼️ simulated ESP                  ───> Quick link to preview hardware wiring
+
+-------------------------------------------------------------------------------
+📍 LEVEL 2B: PRODUCTION CODE SUBFOLDER
+-------------------------------------------------------------------------------
+Inside [📁 working code Projet Formagerie(Arduino+RaspberryPI)], your system is 
+cleanly split into the central brain and the edge microcontroller firmware:
+
+📂 working code Projet Formagerie(Arduino+RaspberryPI)/
+│
+├── 📁 Projet_IoT/        ───> THE PI GATEWAY & SCADA DASHBOARD HOUSING
+│                            (Contains the data/, python/, and web/ code trees)
+│
+└── 📁 Projet_IoT_ESP32/  ───> THE HARDWARE FIRMWARE HOUSING
+                             (Contains your native Projet_IoT_ESP32.ino script)
+===============================================================================

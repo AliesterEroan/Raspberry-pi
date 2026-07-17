@@ -1,0 +1,127 @@
+:root {
+    --bg-dark-industrial: #0d1117;
+    --card-bg-dark: #161b22;
+    --border-tech: #30363d;
+    --neon-cyan: #00f0ff;
+    --neon-green: #39ff14;
+    --neon-amber: #ffaa00;
+    --neon-red: #ff3333;
+    --text-primary: #c9d1d9;
+    --text-muted: #8b949e;
+}
+
+body {
+    background-color: var(--bg-dark-industrial);
+    color: var(--text-primary);
+    font-family: 'Courier New', Courier, monospace;
+    margin: 0;
+    padding: 25px;
+}
+
+.scada-container { max-width: 1200px; margin: 0 auto; }
+
+.scada-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 2px solid var(--border-tech);
+    padding-bottom: 15px;
+    margin-bottom: 30px;
+}
+
+.header-title h1 { margin: 0; font-size: 1.5rem; letter-spacing: 2px; }
+.header-title .sub-title { margin: 5px 0 0 0; color: var(--text-muted); font-size: 0.85rem; }
+.neon-cyan { color: var(--neon-cyan); text-shadow: 0 0 8px rgba(0,240,255,0.4); }
+.neon-amber { color: var(--neon-amber); }
+
+.system-status-badge {
+    background: rgba(57, 255, 20, 0.1);
+    border: 1px solid var(--neon-green);
+    color: var(--neon-green);
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.pulse-icon {
+    width: 8px;
+    height: 8px;
+    background-color: var(--neon-green);
+    border-radius: 50%;
+    animation: pulse 1.5s infinite alternate;
+}
+
+.scada-layout { display: grid; grid-template-columns: repeat(2, 1fr); gap: 25px; }
+.scada-card { background: var(--card-bg-dark); border: 1px solid var(--border-tech); padding: 20px; box-shadow: inset 0 0 15px rgba(0,0,0,0.5); }
+
+.card-header h2 {
+    margin: 0 0 20px 0;
+    font-size: 0.95rem;
+    color: var(--text-muted);
+    border-left: 3px solid var(--neon-cyan);
+    padding-left: 10px;
+}
+
+.gauges-wrapper { display: flex; gap: 20px; }
+.gauge-display { flex: 1; background: rgba(0,0,0,0.3); border: 1px dashed var(--border-tech); padding: 20px; text-align: center; }
+.gauge-label { font-size: 0.75rem; color: var(--text-muted); display: block; }
+.gauge-value { font-size: 2.5rem; font-weight: bold; margin: 10px 0; }
+.temp-gauge .gauge-value { color: var(--neon-cyan); text-shadow: 0 0 12px rgba(0,240,255,0.3); }
+.hum-gauge .gauge-value { color: #b57cff; text-shadow: 0 0 12px rgba(181,124,255,0.3); }
+.gauge-value .unit { font-size: 1.2rem; color: var(--text-primary); }
+.gauge-footer { font-size: 0.75rem; color: var(--text-muted); }
+
+.control-row { margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; gap: 15px; }
+.field-label { font-size: 0.85rem; font-weight: bold; }
+.mode-toggle-group, .action-buttons-group { display: flex; gap: 10px; }
+
+.btn-scada, .btn-action {
+    background: #21262d; border: 1px solid var(--border-tech); color: var(--text-primary);
+    padding: 8px 16px; cursor: pointer; font-family: inherit; font-size: 0.8rem; font-weight: bold;
+}
+.btn-scada:hover, .btn-action:hover { border-color: var(--neon-cyan); color: #fff; }
+
+.mode-active-green { background: rgba(57, 255, 20, 0.15) !important; border-color: var(--neon-green) !important; color: var(--neon-green) !important; }
+.mode-active-amber { background: rgba(255, 170, 0, 0.15) !important; border-color: var(--neon-amber) !important; color: var(--neon-amber) !important; }
+.action-active-blue { background: rgba(0, 240, 255, 0.15) !important; border-color: var(--neon-cyan) !important; color: var(--neon-cyan) !important; }
+
+/* Conteneur et Potentiomètre */
+.slider-container { display: flex; align-items: center; gap: 15px; flex: 1; max-width: 320px; }
+input[type="range"] { -webkit-appearance: none; width: 100%; background: #0d1117; height: 8px; border: 1px solid var(--border-tech); border-radius: 4px; outline: none; }
+input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none; width: 18px; height: 18px; background: var(--neon-amber); border: 2px solid #fff; border-radius: 4px; cursor: pointer;
+    box-shadow: 0 0 8px var(--neon-amber); transition: transform 0.1s, background-color 0.1s;
+}
+input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.2); background: var(--neon-cyan); box-shadow: 0 0 12px var(--neon-cyan); }
+
+.slider-numeric-badge { background: rgba(0, 0, 0, 0.4); border: 1px solid var(--border-tech); padding: 6px 10px; font-size: 0.9rem; font-weight: bold; color: var(--neon-amber); min-width: 55px; text-align: center; }
+.slider-numeric-badge .unit { font-size: 0.7rem; color: var(--text-muted); margin-left: 2px; }
+
+.panel-hardware { grid-column: span 2; }
+.diagnostic-grid { display: flex; justify-content: space-around; }
+.diag-item { display: flex; align-items: center; gap: 20px; }
+.diag-text { font-size: 0.85rem; font-weight: bold; }
+
+.indicator { width: 16px; height: 16px; border-radius: 50%; }
+.icon-off { background-color: #21262d; border: 2px solid #30363d; }
+.led-glow-green { background-color: var(--neon-green); border: 2px solid #fff; animation: glowGreen 1s infinite alternate; }
+.led-active-red { background-color: var(--neon-red); border: 2px solid #fff; animation: glowRed 1s infinite alternate; }
+
+.panel-history { grid-column: span 2; }
+.table-scroll { max-height: 220px; overflow-y: auto; }
+.scada-table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+.scada-table th { background: #21262d; color: var(--text-muted); padding: 10px; border-bottom: 2px solid var(--border-tech); }
+.scada-table td { padding: 10px; border-bottom: 1px solid var(--border-tech); }
+.table-date { color: var(--text-muted); }
+.table-time { color: var(--neon-amber); }
+.table-temp { color: var(--neon-cyan); font-weight: bold; }
+.table-hum { color: #b57cff; }
+.table-loading { text-align: center; color: var(--text-muted); padding: 20px 0; }
+.hidden { display: none !important; }
+
+@keyframes pulse { from { transform: scale(1); opacity: 0.8; } to { transform: scale(1.1); opacity: 1; } }
+@keyframes glowGreen { from { box-shadow: 0 0 4px #39ff14; } to { box-shadow: 0 0 16px #39ff14; } }
+@keyframes glowRed { from { box-shadow: 0 0 4px #ff3333; } to { box-shadow: 0 0 16px #ff3333; } }
