@@ -1,5 +1,10 @@
 # Raspberry Pi — IoT Projects Collection
 
+<div align="center">
+  <img src="assets/icon.png" alt="Raspberry pi Icon" width="128">
+</div>
+
+
 > A set of Raspberry Pi / ESP32 IoT experiments: a greenhouse automation system (MQTT telemetry → relay control → web SCADA dashboard), sensor scripts, MQTT pub/sub tests, a MES-style PHP dashboard, and PLC/PlatformIO side projects — personal lab folder.
 
 The centerpiece is **Projet_IoT** ("Formagerie"/greenhouse): an ESP32 edge node streams DHT22 temperature/humidity over MQTT to a public broker; a Python daemon on the Pi subscribes, applies threshold logic, drives two GPIO relays via `pinctrl`, keeps a rolling history file, and serves a PHP/JS SCADA dashboard. The repo also holds earlier iterations of the same project, standalone sensor scripts, and unrelated experiments.
